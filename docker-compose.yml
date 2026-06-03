@@ -1,0 +1,36 @@
+services:
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama-demo
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ./data/models:/root/.ollama
+    environment:
+      - OLLAMA_KEEP_ALIVE=24h
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  model-loader:
+    image: curlimages/curl:latest
+    container_name: model-loader
+    restart: "no"
+    depends_on:
+      - ollama
+    entrypoint: >
+      sh -c "
+        echo 'Esperando que Ollama inicie...';
+        sleep 8;
+        echo 'Descargando tinyllama (~640 MB)...';
+        curl -s -X POST http://ollama:11434/api/pull
+          -d '{\"name\":\"tinyllama\",\"stream\":false}'
+          -H 'Content-Type: application/json';
+        echo 'Modelo listo.'
+      "
