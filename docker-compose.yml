@@ -24,13 +24,12 @@ services:
     restart: "no"
     depends_on:
       - ollama
-    entrypoint: >
-      sh -c "
+    entrypoint:
+      - sh
+      - -c
+      - |
         echo 'Esperando que Ollama inicie...';
         sleep 8;
         echo 'Descargando tinyllama (~640 MB)...';
-        curl -s -X POST http://ollama:11434/api/pull
-          -d '{\"name\":\"tinyllama\",\"stream\":false}'
-          -H 'Content-Type: application/json';
+        curl -s -X POST http://ollama:11434/api/pull -d '{"name":"tinyllama","stream":false}' -H 'Content-Type: application/json';
         echo 'Modelo listo.'
-      "

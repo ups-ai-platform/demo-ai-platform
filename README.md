@@ -1,38 +1,24 @@
-# Paso 5 — Probar un modelo LLM en la plataforma
+# Test Modelo LLM en la plataforma de IA de la UPS
 
-> **Pre-requisito:** haber completado los pasos 1–4 del documento `despliegue-fase1.md`
+> **Pre-requisito:** haber completado los pasos del rep [dgx-base-setup](https://github.com/ups-ai-platform/dgx-base-setup)
 > (driver NVIDIA, Docker, NVIDIA Container Toolkit y almacenamiento montado en `/data`).
 
+-
+Practica de demostración y test de la infraestructura de IA de la UPS ejecutando una aplicación tipo GPT haciendo uso de un LLM pequeño solo para demostración.
 ---
 
 ## 1. La aplicación
-
-### ¿Qué es?
 
 **Mini-GPT Demo** es una aplicación de chat en consola (TUI — *Terminal User Interface*) que
 permite conversar con un modelo de lenguaje pequeño ejecutándose **localmente** en la plataforma.
 No usa ningún servicio externo ni conexión a internet para las respuestas.
 
-El objetivo es demostrar que la infraestructura instalada en los pasos anteriores funciona
+El objetivo es demostrar que la infraestructura instalada según las instrucciones de [dgx-base-setup](https://github.com/ups-ai-platform/dgx-base-setup) funciona
 correctamente: la GPU está disponible, Docker puede acceder a ella y un modelo de lenguaje puede
-responder preguntas en tiempo real.
+responder preguntas en tiempo real. 
 
-```text
-┌─ Mini-GPT Demo — AI Platform UPS ──────────────── 14:32 ─┐
-│                                                           │
-│  ┌ historial ──────────────────────────────────────────┐ │
-│  │                                                     │ │
-│  │  Tu >  Que es el NVIDIA Container Toolkit?          │ │
-│  │                                                     │ │
-│  │  tinyllama >  Es el puente entre Docker y el        │ │
-│  │  driver NVIDIA del host, permite que los            │ │
-│  │  contenedores accedan a la GPU...                   │ │
-│  └─────────────────────────────────────────────────────┘ │
-│                                                           │
-│  [ Escribe tu pregunta y presiona Enter...            ]   │
-│  modelo: tinyllama  |  ollama: conectado  |  Ctrl+C salir │
-└───────────────────────────────────────────────────────────┘
-```
+![Interfaz](docs/tui-demo.png)
+
 
 ### Tecnologías usadas
 
@@ -99,7 +85,7 @@ interna creada automáticamente por Docker Compose.
 |        |                                                                         |
 |        |  docker run -it                                                         |
 |        v                                                                         |
-|  +-------------------------+         Red: demo-ai-platform_default               |
+|  +-------------------------+         Red: 01_practica_demo-gpt_default               |
 |  |  Contenedor: chat-tui   |                                                     |
 |  |  ---------------------  |  POST /api/generate (stream)   +--------------+    |
 |  |  Python 3.12            | ==============================> |   ollama     |    |
@@ -137,7 +123,7 @@ interna creada automáticamente por Docker Compose.
 
 - **Imagen:** se construye localmente con `docker build -t mini-gpt-demo ./app`
 - **Por qué no está en `docker-compose.yml`:** es una TUI interactiva que necesita una terminal real (`docker run -it`). Los servicios de Compose corren en background sin terminal asignada.
-- **Red:** al ejecutarse con `--network demo-ai-platform_default` se une a la misma red que `ollama` y puede resolver el hostname `ollama` directamente mediante el DNS interno de Docker.
+- **Red:** al ejecutarse con `--network 01_practica_demo-gpt_default` se une a la misma red que `ollama` y puede resolver el hostname `ollama` directamente mediante el DNS interno de Docker.
 
 ### Comunicación entre contenedores
 
@@ -156,11 +142,7 @@ chat-tui  ---------------------------------->  ollama
 
 ---
 
-## 3. Práctica — Paso a paso
-
-> Esta práctica tiene como objetivo verificar que el equipo Gigabyte quedó correctamente
-> configurado en los pasos 1–4. Al terminar habrás confirmado que la GPU, Docker y el
-> almacenamiento funcionan de extremo a extremo ejecutando un modelo de lenguaje real.
+## 3. Despliegue — Paso a paso
 
 ---
 
@@ -174,31 +156,31 @@ mkdir -p ~/dgx-workspace
 cd ~/dgx-workspace
 ```
 
-**¿Qué acabas de hacer?**
-Creaste (o entraste a) la carpeta raíz de trabajo en tu home de usuario. El flag `-p` evita
+**¿Qué acaba de hacer?**
+Se creó la carpeta raíz de trabajo en el home del usuario del equipo. El flag `-p` evita
 error si la carpeta ya existe.
 
-Confirma que estás en el lugar correcto:
+Confirmar que está en el lugar correcto:
 
 ```bash
 pwd
 ```
 
-Deberías ver algo como `/home/tuusuario/dgx-workspace`.
+Deberías ver algo como `/home/usuario/dgx-workspace`.
 
 ---
 
 ### Paso 2 — Descargar el repositorio de la práctica
 
 El código de la práctica está en GitHub. Lo descargas con `git clone` directamente en la
-carpeta `01_practica_demo`:
+carpeta `01_practica_demo-gpt`:
 
 ```bash
-git clone https://github.com/AppDis/test.git \
-  --branch claude \
+git clone https://github.com/ups-ai-platform/demo-ai-platform.git \
+  --branch master \
   --single-branch \
   --no-tags \
-  01_practica_demo
+  01_practica_demo-gpt
 ```
 
 **¿Qué hace cada parte de este comando?**
@@ -206,24 +188,40 @@ git clone https://github.com/AppDis/test.git \
 | Parte | Significado |
 |---|---|
 | `git clone <url>` | Descarga el repositorio desde GitHub |
-| `--branch claude` | Solo descarga la rama `claude`, donde está esta práctica |
+| `--branch master` | Solo descarga la rama `master`, donde está esta práctica |
 | `--single-branch` | No descarga las otras ramas (ahorra espacio y tiempo) |
 | `--no-tags` | No descarga etiquetas de versiones |
-| `01_practica_demo` | Nombre local de la carpeta que se crea |
+| `01_practica_demo-gpt` | Nombre local de la carpeta que se crea |
 
-Entra a la carpeta de esta práctica:
+Git mostrará el progreso de la descarga y terminará con un mensaje similar a:
 
-```bash
-cd 01_practica_demo/fase1-ups/ai-platform/demo-ai-platform
+```text
+Cloning into '01_practica_demo-gpt'...
+remote: Enumerating objects: 8, done.
+remote: Total 8 (delta 0), reused 8 (delta 0)
+Receiving objects: 100% (8/8), done.
 ```
 
-Observa el contenido descargado:
+Entrar a la carpeta de esta práctica:
+
+```bash
+cd 01_practica_demo-gpt
+```
+
+Observar el contenido descargado:
 
 ```bash
 ls -la
 ```
 
-Deberías ver los archivos: `docker-compose.yml`, `run.sh`, `app/`, `README.md`.
+Los archivos principales son:
+
+| Archivo / Carpeta | Descripción |
+|---|---|
+| `README.md` | Esta guía de la práctica |
+| `docker-compose.yml` | Define los servicios Docker (Ollama + descarga del modelo) |
+| `app/` | Contiene el código de la aplicación TUI y su Dockerfile |
+| `.git/` | Carpeta interna de Git (no se modifica) |
 
 ---
 
@@ -239,28 +237,107 @@ docker compose up -d
 
 El flag `-d` (detached) los inicia en segundo plano para que puedas seguir usando la terminal.
 
+**Primera ejecución — dos descargas en secuencia**
+
+La primera vez que corres este comando, Docker necesita descargar dos cosas antes de poder
+iniciar cualquier contenedor:
+
+| Descarga | Tamaño aprox. | Descripción |
+|---|---|---|
+| Imagen `ollama/ollama:latest` | ~2.7 GB | El servidor de modelos Ollama |
+| Imagen `curlimages/curl:latest` | ~10 MB | Utilidad para la descarga del modelo |
+
+Verá en pantalla el progreso en tiempo real. Durante la descarga:
+
+```text
+[+] up 5/7
+ ⠇ Image ollama/ollama:latest [████████░░░░] 1.193GB / 2.748GB Pulling   615.9s
+ ✔ Image curlimages/curl:latest                                  Pulled    40.4s
+```
+
+El símbolo `⠇` indica descarga en progreso. El símbolo `✔` indica que esa imagen ya terminó.
+**Tenga paciencia** — la imagen de Ollama pesa ~2.7 GB y puede tardar varios minutos dependiendo
+de la conexión. No interrumpa el proceso.
+
+Cuando todo esté listo el comando retorna al prompt y verá una salida como esta:
+
+```text
+[+] up 10/10
+ ✔ Image ollama/ollama:latest           Pulled                  1765.1s
+ ✔ Image curlimages/curl:latest         Pulled                    40.4s
+ ✔ Network 01_practica_demo-gpt_default Created                    0.0s
+ ✔ Container ollama-demo                Created                    0.4s
+ ✔ Container model-loader               Created                    0.0s
+```
+
+Observe que Docker creó automáticamente la red `01_practica_demo-gpt_default` tomando
+el nombre de la carpeta del proyecto. Esta red es la que permite que los contenedores
+se comuniquen entre sí, y que la TUI encuentre a Ollama por su nombre de host.
+
 **¿Qué está pasando internamente?**
 
-1. Docker crea la red interna `demo-ai-platform_default`.
-2. Inicia el contenedor `ollama` con acceso a la GPU (bloque `deploy.resources` del compose).
-3. Inicia `model-loader`, que espera a que Ollama esté listo y luego descarga TinyLlama.
+1. Docker descarga las imágenes necesarias (solo la primera vez).
+2. Crea la red interna `01_practica_demo-gpt_default`.
+3. Inicia el contenedor `ollama` con acceso a la GPU (bloque `deploy.resources` del compose).
+4. Inicia `model-loader`, que espera a que Ollama esté listo y luego descarga TinyLlama (~640 MB).
 
-Verifica que los contenedores arrancaron:
+> ⚠️ **Importante:** no ejecutes ningún comando adicional hasta que la descarga de imágenes
+> termine en la terminal anterior. Mientras veas el progreso `Pulling...`, los contenedores
+> todavía no existen. Si intentas ver los logs antes de tiempo verás este error:
+>
+> ```text
+> Error response from daemon: No such container: model-loader
+> ```
+>
+> Eso no es un fallo — simplemente significa que Docker aún está descargando. Espera a que
+> la primera terminal muestre `✔` en todas las líneas y regrese al prompt.
+
+Cuando `docker compose up -d` haya terminado, verificar que los contenedores arrancaron:
 
 ```bash
 docker ps
 ```
 
-Deberías ver `ollama-demo` con estado `Up`.
+Debería ver `ollama-demo` con estado `Up`.
 
-**Seguir la descarga del modelo** (primera vez ~640 MB, puede tomar varios minutos):
+**Verificar el log del model-loader:**
 
 ```bash
-docker logs -f model-loader
+docker logs model-loader
 ```
 
-Observa cómo el contenedor `model-loader` se comunica con Ollama por la red interna. Cuando
-veas la línea `Modelo listo.` presiona `Ctrl+C` para salir de los logs y continuar.
+Una salida correcta se ve así:
+
+```text
+Esperando que Ollama inicie...
+Descargando tinyllama (~640 MB)...
+Modelo listo.
+```
+
+> ⚠️ **Si ves errores como `{"error":"missing request body"}` o `sh: -d: not found`:**
+> el contenedor `model-loader` tuvo un problema al ejecutar el comando de descarga.
+> El modelo **no se descargó automáticamente**. Ejecute este comando para descargarlo
+> manualmente:
+>
+> ```bash
+> docker exec ollama-demo ollama pull tinyllama
+> ```
+>
+> Verá el progreso capa por capa — el archivo principal pesa ~637 MB:
+>
+> ```text
+> pulling manifest
+> pulling 2af3b81862c6: 100% ▕██████████████████▏ 637 MB
+> pulling af0ddbdaaa26: 100% ▕██████████████████▏   70 B
+> pulling c8472cd9daed: 100% ▕██████████████████▏   31 B
+> pulling fa956ab37b8c: 100% ▕██████████████████▏   98 B
+> pulling 6331358be52a: 100% ▕██████████████████▏  483 B
+> verifying sha256 digest
+> writing manifest
+> success
+> ```
+>
+> Cuando aparezca `success` el modelo está listo. Continúe con el siguiente paso.
 
 **Verificar que Ollama responde con la GPU:**
 
@@ -268,22 +345,22 @@ veas la línea `Modelo listo.` presiona `Ctrl+C` para salir de los logs y contin
 curl http://localhost:11434/api/tags
 ```
 
-Recibirás una respuesta JSON con el modelo disponible. Esto confirma que Ollama está activo
+Recibirá una respuesta JSON con el modelo disponible. Esto confirma que Ollama está activo
 y accesible desde el host en el puerto `11434`.
 
 ```bash
 docker exec ollama-demo nvidia-smi
 ```
 
-Este comando ejecuta `nvidia-smi` **dentro** del contenedor Ollama. Si ves la información
-de la GPU, el NVIDIA Container Toolkit (Paso 3 de la instalación) está funcionando
+Este comando ejecuta `nvidia-smi` **dentro** del contenedor Ollama. Si ve la información
+de la GPU, el NVIDIA Container Toolkit (Paso 3 de dgx-base-setup) está funcionando
 correctamente: Docker puede ver la GPU del host.
 
 ---
 
 ### Paso 4 — Construir la imagen Docker del chat
 
-Ahora construyes la imagen de la aplicación TUI a partir del `Dockerfile` en `./app`.
+Ahora construya la imagen de la aplicación TUI a partir del `Dockerfile` en `./app`.
 Este proceso instala Python y las dependencias dentro de la imagen.
 
 ```bash
@@ -292,20 +369,38 @@ docker build -t mini-gpt-demo ./app
 
 **¿Qué hace `docker build`?**
 
-Docker lee el `Dockerfile` línea por línea y construye una imagen en capas:
+Docker lee el `Dockerfile` y construye la imagen en capas numeradas. Cada capa se
+cachea, por lo que reconstrucciones futuras son mucho más rápidas. Verás una salida
+similar a esta (el proceso tarda ~54 segundos la primera vez):
 
-1. Parte de `python:3.12-slim` (imagen base mínima de Python).
-2. Copia `requirements.txt` e instala `textual` y `httpx`.
-3. Copia `main.py` (la aplicación TUI).
-4. Define el comando de arranque: `python main.py`.
+```text
+[+] Building 54.0s (10/10) FINISHED
+ => [1/5] FROM docker.io/library/python:3.12-slim   35.1s  <- descarga imagen base
+ => [2/5] WORKDIR /app                               0.1s  <- crea carpeta de trabajo
+ => [3/5] COPY requirements.txt .                    0.1s  <- copia dependencias
+ => [4/5] RUN pip install -r requirements.txt       15.4s  <- instala textual y httpx
+ => [5/5] COPY main.py .                             0.0s  <- copia la aplicación
+ => exporting to image                               0.3s  <- empaqueta la imagen
+ => naming to docker.io/library/mini-gpt-demo        0.0s  <- asigna el nombre
+```
 
-Cuando termine, verifica que la imagen fue creada:
+Lo que hace cada paso del Dockerfile:
+
+| Paso | Instrucción | Qué hace |
+|---|---|---|
+| 1 | `FROM python:3.12-slim` | Parte de una imagen mínima de Python (~45 MB) |
+| 2 | `WORKDIR /app` | Define `/app` como directorio de trabajo dentro del contenedor |
+| 3 | `COPY requirements.txt` | Copia el archivo de dependencias |
+| 4 | `RUN pip install` | Instala `textual` (TUI) y `httpx` (cliente HTTP) |
+| 5 | `COPY main.py` | Copia el código de la aplicación |
+
+Cuando termine, verifique que la imagen fue creada:
 
 ```bash
 docker images mini-gpt-demo
 ```
 
-Verás el nombre, la etiqueta `latest` y el tamaño de la imagen (~200 MB).
+Verá el nombre, la etiqueta `latest` y el tamaño de la imagen.
 
 ---
 
@@ -316,7 +411,7 @@ conectado a Ollama. Si todo responde correctamente, el equipo está funcionando 
 
 ```bash
 docker run -it --rm \
-  --network demo-ai-platform_default \
+  --network 01_practica_demo-gpt_default \
   -e OLLAMA_URL=http://ollama:11434 \
   mini-gpt-demo
 ```
@@ -327,20 +422,37 @@ docker run -it --rm \
 |---|---|
 | `-it` | Modo interactivo con terminal (`-i` = stdin abierto, `-t` = terminal TTY) |
 | `--rm` | Elimina el contenedor automáticamente al salir (no deja residuos) |
-| `--network demo-ai-platform_default` | Se une a la red donde está Ollama |
+| `--network 01_practica_demo-gpt_default` | Se une a la red donde está Ollama |
 | `-e OLLAMA_URL=...` | Variable de entorno que indica dónde encontrar Ollama |
 
-Aparecerá la interfaz de chat. Escribe una pregunta de prueba y presiona `Enter`:
+Al ejecutar el comando verás la interfaz de chat en tu terminal:
+
+![Mini-GPT TUI funcionando en el equipo Gigabyte](docs/tui-demo.png)
+
+Escribe una pregunta de prueba y presiona `Enter`. Por ejemplo:
 
 ```text
-¿Qué es el NVIDIA Container Toolkit?
+Hola, ¿qué es NVIDIA?
 ```
 
-Observa cómo la respuesta aparece **token a token** en tiempo real. Esto confirma que:
+Observa cómo la respuesta aparece **palabra a palabra** en tiempo real, igual que ChatGPT.
+La barra inferior debe mostrar `ollama: conectado` — eso confirma que la comunicación
+entre contenedores por la red Docker está funcionando.
 
-- El contenedor `chat-tui` se comunica con `ollama` por la red Docker interna.
-- Ollama está procesando el prompt con el modelo cargado en la GPU.
-- El streaming funciona: cada fragmento de texto llega en cuanto se genera.
+```text
+Tú > Hola que es NVIDIA?
+
+tinyllama > Hola que es NVIDIA, un fabricante de computadoras gráficas
+y de procesadores de cálculo para computadora profesional y científica,
+basado en Santa Clara (California), Estados Unidos.
+```
+
+Esto confirma que:
+
+- ✅ El contenedor `chat-tui` se comunica con `ollama` a través de la red Docker interna.
+- ✅ Ollama está procesando el prompt con el modelo cargado en la GPU.
+- ✅ El streaming funciona: cada fragmento de texto llega en cuanto se genera.
+- ✅ **El equipo Gigabyte está operativo de extremo a extremo.**
 
 Para salir de la TUI: `Ctrl+C`.
 
@@ -348,7 +460,7 @@ Para salir de la TUI: `Ctrl+C`.
 
 ### Paso 6 — Apagar los servicios
 
-Al terminar la práctica, detén los contenedores para liberar recursos (especialmente la GPU):
+Al terminar la práctica, detenga los contenedores para liberar recursos (especialmente la GPU):
 
 ```bash
 docker compose down
@@ -356,15 +468,23 @@ docker compose down
 
 **¿Qué pasa con los datos?**
 
-Los pesos del modelo (~640 MB) quedaron guardados en `./data/models/`. La próxima vez
-que ejecutes `docker compose up`, Ollama los encontrará ahí y **no los volverá a descargar**.
-Esto es gracias al volumen definido en `docker-compose.yml`.
+Los pesos del modelo (~640 MB) se guardan en la carpeta `./data/models/` dentro del
+repositorio. Esta carpeta está montada en `/root/.ollama` dentro del contenedor Ollama
+gracias al volumen definido en `docker-compose.yml`:
 
-Puedes verificarlo:
+```yaml
+volumes:
+  - ./data/models:/root/.ollama
+```
+
+La próxima vez que ejecute `docker compose up`, Ollama encontrará los modelos ahí y
+**no los volverá a descargar**. Puedes verificarlo:
 
 ```bash
-ls -lh data/models/
+ls -lh data/models/models/manifests/registry.ollama.ai/library/
 ```
+
+Deberías ver la carpeta `tinyllama` con los archivos del modelo.
 
 ---
 
@@ -377,7 +497,7 @@ Al completar esta práctica confirmaste que los 4 pasos de instalación funciona
 | **Driver NVIDIA (Paso 1)** | `nvidia-smi` dentro del contenedor Ollama mostró la GPU |
 | **Docker Engine (Paso 2)** | `docker compose up` y `docker build` ejecutaron sin errores |
 | **NVIDIA Container Toolkit (Paso 3)** | Ollama accedió a la GPU (inferencia del modelo funcionó) |
-| **Almacenamiento (Paso 4)** | Los pesos del modelo se guardaron en `./data/models/` |
+| **Almacenamiento (Paso 4)** | Los pesos del modelo se guardaron en `./data/models/` dentro del repositorio |
 
 ---
 
@@ -391,7 +511,7 @@ docker exec ollama-demo ollama pull llama3.2:1b
 
 # Iniciar el chat con ese modelo
 docker run -it --rm \
-  --network demo-ai-platform_default \
+  --network 01_practica_demo-gpt_default \
   -e OLLAMA_URL=http://ollama:11434 \
   -e MODEL_NAME=llama3.2:1b \
   mini-gpt-demo
@@ -408,14 +528,15 @@ docker run -it --rm \
 ## Estructura del repositorio
 
 ```text
-demo-ai-platform/
+01_practica_demo-gpt/
 ├── README.md               <- esta guia
-├── run.sh                  <- atajo: build + docker run en un comando
 ├── docker-compose.yml      <- define Ollama con GPU y la descarga del modelo
-├── app/
-│   ├── main.py             <- aplicacion TUI con streaming hacia Ollama
-│   ├── requirements.txt    <- dependencias: textual, httpx
-│   └── Dockerfile          <- receta para construir la imagen del chat
-└── data/
-    └── models/             <- pesos del modelo (se crean al primer arranque)
+├── docs/
+│   └── tui-demo.png        <- captura de pantalla de la TUI funcionando
+├── data/
+│   └── models/             <- pesos del modelo (se crean al primer arranque)
+└── app/
+    ├── main.py             <- aplicacion TUI con streaming hacia Ollama
+    ├── requirements.txt    <- dependencias: textual, httpx
+    └── Dockerfile          <- receta para construir la imagen del chat
 ```
